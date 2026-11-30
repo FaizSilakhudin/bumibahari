@@ -49,6 +49,8 @@ if (isset($_POST['tambah'])) {
     $atas_nama_rekening = trim($_POST['atas_nama_rekening'] ?? '');
     $tipe_outlet_raw = trim($_POST['tipe_outlet'] ?? '');
     $tipe_outlet = in_array($tipe_outlet_raw, ['Small','Medium','Large','Extra Large'], true) ? $tipe_outlet_raw : null;
+    $tanggal_aktif_raw = trim($_POST['tanggal_aktif'] ?? '');
+    $tanggal_aktif = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal_aktif_raw) ? $tanggal_aktif_raw : null;
 
     $cek = $conn->prepare("SELECT id_cabang FROM cabang WHERE nama_cabang=?");
     $cek->bind_param("s", $nama);
@@ -56,8 +58,8 @@ if (isset($_POST['tambah'])) {
     if ($cek->get_result()->num_rows > 0) {
         echo "<script>alert('Nama cabang sudah ada!');</script>";
     } else {
-        $stmt = $conn->prepare("INSERT INTO cabang (nama_cabang, alamat, no_telp, nama_pengelola, no_rekening_cabang, nama_bank_cabang, atas_nama_cabang, tipe_outlet) VALUES (?,?,?,?,?,?,?,?)");
-        $stmt->bind_param("ssssssss", $nama, $alamat, $telp, $pengelola, $no_rekening, $nama_bank, $atas_nama_rekening, $tipe_outlet);
+        $stmt = $conn->prepare("INSERT INTO cabang (nama_cabang, alamat, no_telp, nama_pengelola, no_rekening_cabang, nama_bank_cabang, atas_nama_cabang, tipe_outlet, tanggal_aktif) VALUES (?,?,?,?,?,?,?,?,?)");
+        $stmt->bind_param("sssssssss", $nama, $alamat, $telp, $pengelola, $no_rekening, $nama_bank, $atas_nama_rekening, $tipe_outlet, $tanggal_aktif);
         
         if ($stmt->execute()) {
             $id_cabang_baru = $stmt->insert_id;
@@ -87,9 +89,11 @@ if (isset($_POST['edit'])) {
     $atas_nama_rekening = trim($_POST['atas_nama_cabang'] ?? '');
     $tipe_outlet_raw = trim($_POST['tipe_outlet'] ?? '');
     $tipe_outlet = in_array($tipe_outlet_raw, ['Small','Medium','Large','Extra Large'], true) ? $tipe_outlet_raw : null;
+    $tanggal_aktif_raw = trim($_POST['tanggal_aktif'] ?? '');
+    $tanggal_aktif = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal_aktif_raw) ? $tanggal_aktif_raw : null;
 
-    $stmt = $conn->prepare("UPDATE cabang SET nama_cabang=?, alamat=?, no_telp=?, nama_pengelola=?, no_rekening_cabang=?, nama_bank_cabang=?, atas_nama_cabang=?, tipe_outlet=? WHERE id_cabang=?");
-    $stmt->bind_param("ssssssssi", $nama, $alamat, $telp, $pengelola, $no_rekening, $nama_bank, $atas_nama_rekening, $tipe_outlet, $id);
+    $stmt = $conn->prepare("UPDATE cabang SET nama_cabang=?, alamat=?, no_telp=?, nama_pengelola=?, no_rekening_cabang=?, nama_bank_cabang=?, atas_nama_cabang=?, tipe_outlet=?, tanggal_aktif=? WHERE id_cabang=?");
+    $stmt->bind_param("sssssssssi", $nama, $alamat, $telp, $pengelola, $no_rekening, $nama_bank, $atas_nama_rekening, $tipe_outlet, $tanggal_aktif, $id);
     $stmt->execute();
     $stmt->close();
     audit($conn, 'cabang_edit', 'cabang', $id, ['nama' => $nama]);
@@ -529,6 +533,11 @@ $no = $offset + 1;
                                                         <?php endforeach; ?>
                                                     </select>
                                                 </div>
+                                                <div class="col-12 col-md-4">
+                                                    <label class="form-label fw-medium text-secondary small">Tanggal Aktif Cabang</label>
+                                                    <input type="date" name="tanggal_aktif" value="<?= h($row['tanggal_aktif'] ?? '') ?>" class="form-control form-control-premium">
+                                                    <small class="text-muted">Laporan & antrian hanya muncul mulai tanggal ini. Kosongkan jika sudah aktif dari awal.</small>
+                                                </div>
 
                                                 <div class="col-12"><hr class="my-2 border-light"></div>
                                                 <div class="col-12">
@@ -605,6 +614,11 @@ $no = $offset + 1;
                                     <option value="<?= $opt ?>"><?= $opt ?></option>
                                 <?php endforeach; ?>
                             </select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-medium text-secondary small">Tanggal Aktif Cabang</label>
+                            <input type="date" name="tanggal_aktif" class="form-control form-control-premium">
+                            <small class="text-muted">Laporan & antrian hanya muncul mulai tanggal ini. Kosongkan jika langsung aktif dari hari ini.</small>
                         </div>
                     </div>
                 </div>

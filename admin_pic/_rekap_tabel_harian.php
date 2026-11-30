@@ -34,7 +34,9 @@ $rk_stmt = $conn->prepare("
            l.gas, l.mingguan_karyawan, l.es_batu, l.bensin, l.lain_lain,
            l.net_profit, l.persentase, l.status_laporan, l.keterangan
     FROM laporan_cabang l
+    JOIN cabang c ON c.id_cabang = l.id_cabang
     WHERE l.tanggal BETWEEN ? AND ? AND l.id_cabang = ? AND l.status_laporan IN ('lengkap','libur')
+      AND (c.tanggal_aktif IS NULL OR l.tanggal >= c.tanggal_aktif)
     ORDER BY l.tanggal ASC
 ");
 $rk_stmt->bind_param('ssi', $rk_tgl_mulai, $rk_tgl_selesai, $rk_id_cabang);
