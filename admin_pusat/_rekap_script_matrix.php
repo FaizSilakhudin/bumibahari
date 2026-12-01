@@ -141,6 +141,9 @@
             // untuk membentuk "Sewa Ruko (Total)" (4. Kontrak Pembagian Hasil), yang lalu
             // mengalir jadi nilai Sewa Ruko di Koreksi Dividen: Sisi Investor.
             let RK_TOTAL_KLAIM_DANA_RUKO = <?= (float) ($total_klaim_dana_ruko ?? 0) ?>;
+            // Baris Klaim Bulanan ber-sumber_dana='pengelola' — memotong Net Profit
+            // dan dikembalikan ke sisi pengelola (menambah Net Profit Pengelola).
+            let RK_TOTAL_KLAIM_DANA_PENGELOLA = <?= (float) ($total_klaim_dana_pengelola ?? 0) ?>;
             // Sewa Ruko mentah dari Beban Operasional (SEBELUM dikurangi Dana Ruko).
             const RK_SEWA_RUKO_RAW = <?= (float) ($bo_db['sewa'] ?? 0) ?>;
             // Kasbon Pengelola kalau sumbernya "Dana Pusat" (bukan "Dana Investor")
@@ -285,7 +288,10 @@
                 const kasbon      = angkaBersih('inv_kasbon');
 
                 RK_serviceFee = (profit * adminPersen) / 100;
-                const profitBersih = Math.max(0, profit - RK_serviceFee - kasbon);
+                // RK_TOTAL_KLAIM_DANA_PENGELOLA: nominal klaim "Dana Pengelola" dikembalikan
+                // ke sisi pengelola (menambah Net Profit Pengelola), seperti Dana Investor
+                // ke investor.
+                const profitBersih = Math.max(0, profit - RK_serviceFee - kasbon + RK_TOTAL_KLAIM_DANA_PENGELOLA);
 
                 setTxt('pgl_total_profit', formatRupiah(profitBersih));
                 setTxt('pgl_total_admin',  formatRupiah(RK_serviceFee));

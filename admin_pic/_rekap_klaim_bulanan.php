@@ -74,6 +74,7 @@
                                     <option value="investor" <?= $kb_sumber === 'investor' ? 'selected' : '' ?>>Dana Investor</option>
                                     <option value="pusat" <?= $kb_sumber === 'pusat' ? 'selected' : '' ?>>Dana Pusat</option>
                                     <option value="ruko" <?= $kb_sumber === 'ruko' ? 'selected' : '' ?>>Dana Ruko</option>
+                                    <option value="pengelola" <?= $kb_sumber === 'pengelola' ? 'selected' : '' ?>>Dana Pengelola</option>
                                 </select>
                             </td>
                             <td class="ps-4"><input type="text" class="form-control form-control-sm border-0 bg-transparent klaim-keterangan" value="<?= h($kb['keterangan'] ?? '') ?>" placeholder="Ketik keterangan..."></td>
@@ -94,7 +95,7 @@
         </div>
         <div class="px-3 pb-2 pt-1" style="font-size: 0.78rem; color: #64748b;">
             <i class="bi bi-info-circle me-1"></i>
-            Baris "Dana Warung", "Dana Investor", dan "Dana Pusat" memotong Net Profit sebelum Admin Fee 3%. Baris "Dana Investor" tambahan otomatis masuk Pengembalian Dana Talangan (Koreksi Dividen: Sisi Investor); baris "Dana Pusat" tambahan otomatis masuk Admin Management Pusat (8. Rekapan Hasil Akhir Keuntungan). Baris "Dana Ruko" TIDAK memotong Net Profit — otomatis mengurangi Sewa Ruko (Total) di Kontrak Pembagian Hasil.
+            Baris "Dana Warung", "Dana Investor", "Dana Pusat", dan "Dana Pengelola" memotong Net Profit sebelum Admin Fee 3%. Baris "Dana Investor" tambahan otomatis masuk Pengembalian Dana Talangan (Koreksi Dividen: Sisi Investor); baris "Dana Pusat" tambahan otomatis masuk Admin Management Pusat (8. Rekapan Hasil Akhir Keuntungan); baris "Dana Pengelola" tambahan otomatis masuk Net Profit Pengelola (7. Koreksi Dividen: Sisi Pengelola). Baris "Dana Ruko" TIDAK memotong Net Profit — otomatis mengurangi Sewa Ruko (Total) di Kontrak Pembagian Hasil.
         </div>
         <div class="p-3 border-top d-flex justify-content-between align-items-center" style="background-color: #f8fafc;">
             <button type="button" id="btnTambahKlaimBulanan" class="btn btn-sm btn-outline-secondary fw-semibold">
@@ -126,6 +127,7 @@
         let totalInvestor = 0;
         let totalPusat = 0;
         let totalRuko = 0;
+        let totalPengelola = 0;
         let no = 1;
         tbody.querySelectorAll('tr.klaim-row').forEach(function (tr) {
             tr.querySelector('.klaim-no').textContent = no++;
@@ -138,21 +140,21 @@
             total += nominal;
             if (sumber === 'investor') totalInvestor += nominal;
             if (sumber === 'pusat') totalPusat += nominal;
+            if (sumber === 'pengelola') totalPengelola += nominal;
         });
         totalCell.textContent = fmtRp(total);
 
         // Update Net Profit / Revenue Sharing / Koreksi Dividen / Rekapan Hasil
         // Akhir secara LIVE (sebelum diklik Simpan) — RK_TOTAL_KLAIM_BULANAN,
         // RK_TOTAL_KLAIM_DANA_INVESTOR, RK_TOTAL_KLAIM_DANA_PUSAT,
-        // RK_TOTAL_KLAIM_DANA_RUKO, & hitungCascade() datang dari
-        // _rekap_script_matrix.php. Semuanya sudah pasti ada di scope global saat
-        // fungsi ini benar-benar terpanggil (event user, bukan saat parse awal),
-        // walau file itu di-include belakangan.
+        // RK_TOTAL_KLAIM_DANA_RUKO, RK_TOTAL_KLAIM_DANA_PENGELOLA,
+        // & hitungCascade() datang dari _rekap_script_matrix.php.
         if (typeof hitungCascade === 'function') {
             RK_TOTAL_KLAIM_BULANAN = total;
             RK_TOTAL_KLAIM_DANA_INVESTOR = totalInvestor;
             RK_TOTAL_KLAIM_DANA_PUSAT = totalPusat;
             RK_TOTAL_KLAIM_DANA_RUKO = totalRuko;
+            RK_TOTAL_KLAIM_DANA_PENGELOLA = totalPengelola;
             hitungCascade();
         }
     }
@@ -164,7 +166,7 @@
             '<td class="text-center text-muted fw-medium klaim-no"></td>' +
             '<td><input type="text" class="form-control form-control-sm border-0 bg-transparent klaim-uraian" placeholder="Uraian klaim..."></td>' +
             '<td class="text-end"><input type="text" inputmode="numeric" class="form-control form-control-sm border-0 bg-transparent text-end fw-bold klaim-nominal" value="0"></td>' +
-            '<td class="text-center"><select class="form-select form-select-sm border-0 bg-transparent klaim-sumber"><option value="warung" selected>Dana Warung</option><option value="investor">Dana Investor</option><option value="pusat">Dana Pusat</option><option value="ruko">Dana Ruko</option></select></td>' +
+            '<td class="text-center"><select class="form-select form-select-sm border-0 bg-transparent klaim-sumber"><option value="warung" selected>Dana Warung</option><option value="investor">Dana Investor</option><option value="pusat">Dana Pusat</option><option value="ruko">Dana Ruko</option><option value="pengelola">Dana Pengelola</option></select></td>' +
             '<td class="ps-4"><input type="text" class="form-control form-control-sm border-0 bg-transparent klaim-keterangan" placeholder="Ketik keterangan..."></td>' +
             '<td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 klaim-hapus" title="Hapus baris"><i class="bi bi-trash"></i></button></td>';
         return tr;

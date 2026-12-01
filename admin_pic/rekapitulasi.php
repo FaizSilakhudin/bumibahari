@@ -273,6 +273,7 @@ $total_klaim_bulanan = 0.0;
 $total_klaim_dana_investor = 0.0;
 $total_klaim_dana_pusat = 0.0;
 $total_klaim_dana_ruko = 0.0;
+$total_klaim_dana_pengelola = 0.0;
 $daftar_klaim_bulanan = [];
 if ($id_cabang !== '') {
     $stmt_kb = $conn->prepare("SELECT id, uraian, nominal, sumber_dana, keterangan FROM klaim_bulanan WHERE id_cabang = ? AND tahun = ? AND bulan = ? AND urutan_pengelola = ? ORDER BY urutan ASC, id ASC");
@@ -292,6 +293,9 @@ if ($id_cabang !== '') {
         }
         if ($kb_sumber_loop === 'pusat') {
             $total_klaim_dana_pusat += (float) $kb['nominal'];
+        }
+        if ($kb_sumber_loop === 'pengelola') {
+            $total_klaim_dana_pengelola += (float) $kb['nominal'];
         }
     }
 }

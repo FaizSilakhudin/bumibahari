@@ -437,18 +437,20 @@
                 const pct_admin = parseFloat(elSelectFee?.value || <?= (float)($persen_admin ?? 3) ?>);
                 const pgl_service_fee = (pgl_profit * pct_admin) / 100;
                 const pgl_kasbon = angkaBersih('inv_kasbon');
-                const pct_bersih = 50 - pct_admin; // FIX: ini yang tadinya undefined
-                const pgl_total_val = Math.max(0, pgl_profit - pgl_service_fee - pgl_kasbon);
+                const pgl_dana_pengelola = <?= (float) ($total_klaim_dana_pengelola ?? 0) ?>;
+                const pct_bersih = 50 - pct_admin;
+                const pgl_total_val = Math.max(0, pgl_profit - pgl_service_fee - pgl_kasbon + pgl_dana_pengelola);
 
                 const str_pct_admin = pct_admin.toString().replace('.', ',');
                 const str_pct_bersih = pct_bersih.toString().replace('.', ',');
 
                 let dataPengelola = [
                     ['Profit Pengelola (50%)', formatRupiahPDF(pgl_profit)],
-                    [`Service Fee / Admin (${str_pct_admin}%)`, formatRupiahPDF(pgl_service_fee)], // FIX: pgl_service_fee
+                    [`Service Fee / Admin (${str_pct_admin}%)`, formatRupiahPDF(pgl_service_fee)],
                     ['Potongan Kasbon', formatRupiahPDF(pgl_kasbon)],
+                    ...(pgl_dana_pengelola > 0 ? [['Pengembalian Klaim Dana Pengelola', formatRupiahPDF(pgl_dana_pengelola)]] : []),
                     [`TOTAL BERSIH PENGELOLA (${str_pct_bersih}%)`, formatRupiahPDF(pgl_total_val)]
-                ];  
+                ];
                 doc.autoTable({ head: [['Keterangan Komponen', 'Nilai']], body: dataPengelola, startY: y + 5, ...baseTableStyles });
                 y = doc.lastAutoTable.finalY + 12;
 
@@ -662,8 +664,9 @@
                 const pct_admin = parseFloat(elSelectFee?.value || <?= (float)($persen_admin ?? 3) ?>);
                 const pgl_service_fee = (pgl_profit * pct_admin) / 100;
                 const pgl_kasbon = angkaBersih('inv_kasbon');
+                const pgl_dana_pengelola = <?= (float) ($total_klaim_dana_pengelola ?? 0) ?>;
                 const pct_bersih = 50 - pct_admin;
-                const pgl_total_val = Math.max(0, pgl_profit - pgl_service_fee - pgl_kasbon);
+                const pgl_total_val = Math.max(0, pgl_profit - pgl_service_fee - pgl_kasbon + pgl_dana_pengelola);
                 const str_pct_admin = pct_admin.toString().replace('.', ',');
                 const str_pct_bersih = pct_bersih.toString().replace('.', ',');
 
@@ -672,6 +675,7 @@
                     ['Profit Pengelola (50%)', formatRupiahXLS(pgl_profit)],
                     ['Service Fee / Admin (' + str_pct_admin + '%)', formatRupiahXLS(pgl_service_fee)],
                     ['Potongan Kasbon', formatRupiahXLS(pgl_kasbon)],
+                    ...(pgl_dana_pengelola > 0 ? [['Pengembalian Klaim Dana Pengelola', formatRupiahXLS(pgl_dana_pengelola)]] : []),
                     ['TOTAL BERSIH PENGELOLA (' + str_pct_bersih + '%)', formatRupiahXLS(pgl_total_val)],
                 ];
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['6. Koreksi Dividen: Sisi Pengelola'], [], ...dataPengelolaX]), 'Koreksi Pengelola');
