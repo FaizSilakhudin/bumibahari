@@ -401,6 +401,9 @@
                 // inv_sewa = Sewa Ruko (Total) -- sudah dikurangi Klaim Bulanan "Dana Ruko"
                 // (lihat hitungCascade() di _rekap_script_matrix.php), bukan angka BO mentah.
                 const inv_sewa = parseFloat(document.getElementById('inv_sewa')?.value || <?= (float)($sewa_ruko_total ?? 0) ?>);
+                const inv_sewa_potongan = angkaBersih('inv_sewa_potongan') || 0;
+                const inv_sewa_sumber = document.getElementById('inv_sewa_sumber')?.value || 'investor';
+                const sewa_dana_pusat = (inv_sewa_sumber === 'pusat' && inv_sewa_potongan > 0) ? Math.min(inv_sewa_potongan, inv_sewa) : 0;
                 const inv_modal = talangan_val;
                 const inv_kasbon = angkaBersih('inv_kasbon');
                 const inv_kasbon_sumber = document.getElementById('inv_kasbon_sumber')?.value || 'investor';
@@ -414,17 +417,14 @@
                 const kasbon_ke_investor = inv_kasbon_sumber === 'investor' ? inv_kasbon : 0;
                 const kasbon_dana_pusat = inv_kasbon_sumber === 'pusat' ? inv_kasbon : 0;
 
-                let inv_total_val = inv_profit;
-                inv_total_val += inv_sewa;
-                inv_total_val += kasbon_ke_investor;
-                inv_total_val += inv_modal;   // Pengembalian Dana Talangan (otomatis dari Klaim Bulanan "Dana Investor") — selalu ditambahkan
-                inv_total_val = Math.max(0, inv_total_val);
+                let inv_total_val = Math.max(0, inv_profit + inv_sewa - sewa_dana_pusat + kasbon_ke_investor + inv_modal);
 
                 let dataInvestor = [
                     ['Profit Investor (50%)', formatRupiahPDF(inv_profit)],
                     ['Sewa Ruko (Total)', formatRupiahPDF(inv_sewa)],
-                    ['Pengembalian Dana Talangan (otomatis dari Klaim Bulanan "Dana Investor")', formatRupiahPDF(inv_modal)],
-                    ['Penambahan/Pengembalian Kasbon Pengelola (sumber: ' + ({ investor: 'Dana Investor', pusat: 'Dana Pusat', warung: 'Dana Warung' }[inv_kasbon_sumber] || 'Dana Investor') + ')' + (inv_kasbon_ket ? ' — ' + inv_kasbon_ket : ''), formatRupiahPDF(kasbon_ke_investor)],
+                    ...(sewa_dana_pusat > 0 ? [['Potongan Sewa Ruko (ke Dana Pusat)', '- ' + formatRupiahPDF(sewa_dana_pusat)]] : []),
+                    ...(inv_modal > 0 ? [['Pengembalian Dana Talangan (Klaim Bulanan "Dana Investor")', formatRupiahPDF(inv_modal)]] : []),
+                    ['Kasbon Pengelola (sumber: ' + ({ investor: 'Dana Investor', pusat: 'Dana Pusat', warung: 'Dana Warung' }[inv_kasbon_sumber] || 'Dana Investor') + ')' + (inv_kasbon_ket ? ' — ' + inv_kasbon_ket : ''), formatRupiahPDF(kasbon_ke_investor)],
                     ['TOTAL BERSIH INVESTOR', formatRupiahPDF(inv_total_val)],
                 ];
                 doc.autoTable({ head: [['Keterangan Komponen', 'Nilai']], body: dataInvestor, startY: y + 5, ...baseTableStyles });
@@ -456,7 +456,7 @@
                 if (document.getElementById('final_inv')) document.getElementById('final_inv').innerText = formatRupiahPDF(inv_total_val);
                 if (document.getElementById('final_pgl')) document.getElementById('final_pgl').innerText = formatRupiahPDF(pgl_total_val);
                 const admin3Persen = admin_fee_val; // 3% dari Net Profit efektif
-                const totalAdminGabungan = admin3Persen + pgl_service_fee + total_klaim_dana_pusat + kasbon_dana_pusat;
+                const totalAdminGabungan = admin3Persen + pgl_service_fee + total_klaim_dana_pusat + kasbon_dana_pusat + sewa_dana_pusat;
                 if (document.getElementById('final_admin')) document.getElementById('final_admin').innerText = formatRupiahPDF(totalAdminGabungan);
 
                 doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.text('7. Rekapan Hasil Akhir Keuntungan (Distribusi Payroll)', margin, y);
@@ -632,6 +632,9 @@
                 const inv_profit = share_inv_base;
                 // inv_sewa = Sewa Ruko (Total) -- sudah dikurangi Klaim Bulanan "Dana Ruko".
                 const inv_sewa = parseFloat(document.getElementById('inv_sewa')?.value || <?= (float)($sewa_ruko_total ?? 0) ?>);
+                const inv_sewa_potongan = angkaBersih('inv_sewa_potongan') || 0;
+                const inv_sewa_sumber = document.getElementById('inv_sewa_sumber')?.value || 'investor';
+                const sewa_dana_pusat = (inv_sewa_sumber === 'pusat' && inv_sewa_potongan > 0) ? Math.min(inv_sewa_potongan, inv_sewa) : 0;
                 const inv_modal = talangan_val;
                 const inv_kasbon = angkaBersih('inv_kasbon');
                 const inv_kasbon_sumber = document.getElementById('inv_kasbon_sumber')?.value || 'investor';
@@ -640,18 +643,15 @@
                 const kasbon_ke_investor = inv_kasbon_sumber === 'investor' ? inv_kasbon : 0;
                 const kasbon_dana_pusat = inv_kasbon_sumber === 'pusat' ? inv_kasbon : 0;
 
-                let inv_total_val = inv_profit;
-                inv_total_val += inv_sewa;
-                inv_total_val += kasbon_ke_investor;
-                inv_total_val += inv_modal; // Pengembalian Dana Talangan (otomatis dari Klaim Bulanan "Dana Investor") — selalu ditambahkan
-                inv_total_val = Math.max(0, inv_total_val);
+                let inv_total_val = Math.max(0, inv_profit + inv_sewa - sewa_dana_pusat + kasbon_ke_investor + inv_modal);
 
                 const dataInvestorX = [
                     ['Keterangan Komponen', 'Nilai'],
                     ['Profit Investor (50%)', formatRupiahXLS(inv_profit)],
                     ['Sewa Ruko (Total)', formatRupiahXLS(inv_sewa)],
-                    ['Pengembalian Dana Talangan (otomatis dari Klaim Bulanan "Dana Investor")', formatRupiahXLS(inv_modal)],
-                    ['Penambahan/Pengembalian Kasbon Pengelola (sumber: ' + ({ investor: 'Dana Investor', pusat: 'Dana Pusat', warung: 'Dana Warung' }[inv_kasbon_sumber] || 'Dana Investor') + ')' + (inv_kasbon_ket ? ' — ' + inv_kasbon_ket : ''), formatRupiahXLS(kasbon_ke_investor)],
+                    ...(sewa_dana_pusat > 0 ? [['Potongan Sewa Ruko (ke Dana Pusat)', '- ' + formatRupiahXLS(sewa_dana_pusat)]] : []),
+                    ...(inv_modal > 0 ? [['Pengembalian Dana Talangan (Klaim Bulanan "Dana Investor")', formatRupiahXLS(inv_modal)]] : []),
+                    ['Kasbon Pengelola (sumber: ' + ({ investor: 'Dana Investor', pusat: 'Dana Pusat', warung: 'Dana Warung' }[inv_kasbon_sumber] || 'Dana Investor') + ')' + (inv_kasbon_ket ? ' — ' + inv_kasbon_ket : ''), formatRupiahXLS(kasbon_ke_investor)],
                     ['TOTAL BERSIH INVESTOR', formatRupiahXLS(inv_total_val)],
                 ];
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['5. Koreksi Dividen: Sisi Investor'], [], ...dataInvestorX]), 'Koreksi Investor');
@@ -680,7 +680,7 @@
                 // di halaman (persis seperti exportPDF()) sebelum tabelnya dibaca.
                 if (document.getElementById('final_inv')) document.getElementById('final_inv').innerText = formatRupiahXLS(inv_total_val);
                 if (document.getElementById('final_pgl')) document.getElementById('final_pgl').innerText = formatRupiahXLS(pgl_total_val);
-                const totalAdminGabunganX = admin_fee_val + pgl_service_fee + total_klaim_dana_pusat + kasbon_dana_pusat;
+                const totalAdminGabunganX = admin_fee_val + pgl_service_fee + total_klaim_dana_pusat + kasbon_dana_pusat + sewa_dana_pusat;
                 if (document.getElementById('final_admin')) document.getElementById('final_admin').innerText = formatRupiahXLS(totalAdminGabunganX);
 
                 const wrapperPayroll = document.querySelector('.card.border-0.mb-5');
