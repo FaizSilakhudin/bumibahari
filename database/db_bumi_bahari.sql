@@ -576,6 +576,7 @@ CREATE TABLE `revenue_sharing` (
   `kasbon_sumber` enum('investor','pusat','warung') NOT NULL DEFAULT 'investor',
   `kasbon_keterangan` varchar(255) DEFAULT NULL,
   `sewa_ruko_sumber` enum('investor','pusat') NOT NULL DEFAULT 'investor',
+  `sewa_ruko_potongan` decimal(15,2) NOT NULL DEFAULT '0.00',
   `status_pembayaran` enum('pending','belum_lunas','lunas') NOT NULL DEFAULT 'pending',
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `updated_by` int(11) DEFAULT NULL,

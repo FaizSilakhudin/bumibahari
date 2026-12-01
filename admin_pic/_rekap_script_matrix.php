@@ -200,19 +200,19 @@
                 const pglProfitDisp = document.getElementById('pgl_profit_display');
                 if (pglProfitDisp) pglProfitDisp.value = formatRupiah(sharePglBase);
 
-                // Pengembalian Dana Talangan — read-only, otomatis dari Klaim Bulanan.
+                // Pengembalian Dana Talangan — hidden, otomatis dari Klaim Bulanan.
                 const invModalEl = document.getElementById('inv_modal');
                 if (invModalEl) invModalEl.value = RK_TOTAL_KLAIM_DANA_INVESTOR;
-                setTxt('inv_modal_val', formatRupiah(RK_TOTAL_KLAIM_DANA_INVESTOR));
 
                 // Sewa Ruko (Total) — RK_SEWA_RUKO_RAW dikurangi Klaim Bulanan "Dana
                 // Ruko" (TIDAK memotong Net Profit, lihat komentar RK_TOTAL_KLAIM_DANA_RUKO
                 // di atas). Hasilnya yang mengalir jadi nilai Sewa Ruko di Koreksi Dividen
-                // Investor (inv_sewa), bukan angka BO mentah lagi.
+                // Investor (inv_sewa hidden), tampil di inv_sewa_val.
                 const sewaRukoTotal = RK_SEWA_RUKO_RAW - RK_TOTAL_KLAIM_DANA_RUKO;
                 setTxt('rev_sewa_ruko', formatRupiah(sewaRukoTotal));
                 const invSewaEl = document.getElementById('inv_sewa');
                 if (invSewaEl) invSewaEl.value = sewaRukoTotal;
+                setTxt('inv_sewa_val', 'Rp ' + formatRupiah(sewaRukoTotal));
 
                 hitungInvestor();
             }
@@ -225,22 +225,23 @@
             // =========================================================
             function hitungInvestor() {
                 const profit       = parseFloat(document.getElementById('inv_profit')?.value) || 0;
-                // inv_sewa sudah berisi Sewa Ruko (Total) -- RK_SEWA_RUKO_RAW dikurangi
-                // Klaim Bulanan "Dana Ruko" (lihat hitungCascade()) -- bukan angka BO mentah.
+                // inv_sewa berisi Sewa Ruko (Total) — selalu masuk ke investor.
+                // inv_sewa_potongan = nominal yang dialihkan (ke investor/pusat via dropdown).
                 const sewa         = parseFloat(document.getElementById('inv_sewa')?.value) || 0;
+                const sewaPotongan = angkaBersih('inv_sewa_potongan') || 0;
                 const sewaSumber   = document.getElementById('inv_sewa_sumber')?.value || 'investor';
                 const kasbon       = angkaBersih('inv_kasbon');
                 const kasbonSumber = document.getElementById('inv_kasbon_sumber')?.value || 'investor';
                 const talangan     = parseFloat(document.getElementById('inv_modal')?.value) || 0;
 
-                let total = profit;
-                // Sewa Ruko: Dana Investor → masuk ke total investor (perilaku lama)
-                //            Dana Pusat    → masuk ke Admin Management Pusat, tidak ke investor
-                if (sewaSumber === 'investor') {
-                    total += sewa;
-                    RK_SEWA_DANA_PUSAT = 0;
+                let total = profit + sewa;
+                // Potongan Sewa Ruko: Dana Pusat → alihkan sewaPotongan ke Admin Pusat
+                if (sewaSumber === 'pusat' && sewaPotongan > 0) {
+                    const potong = Math.min(sewaPotongan, sewa);
+                    total -= potong;
+                    RK_SEWA_DANA_PUSAT = potong;
                 } else {
-                    RK_SEWA_DANA_PUSAT = sewa;
+                    RK_SEWA_DANA_PUSAT = 0;
                 }
 
                 // Kasbon Pengelola TETAP dipotong dari sisi Pengelola apapun

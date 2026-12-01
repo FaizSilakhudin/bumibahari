@@ -145,10 +145,11 @@ function sinkronkan_kasbon_dana_pusat(mysqli $conn, int $id_cabang, int $tahun, 
 // ---- Aksi: simpan Kasbon Pengelola dari Koreksi Dividen: Sisi Investor ----
 if ($aksi === 'simpan_kasbon') {
     $urutan_pengelola  = (int) ($_POST['urutan_pengelola'] ?? 1);
-    $kasbon_nominal    = (float) ($_POST['kasbon_nominal'] ?? 0);
-    $kasbon_sumber     = (string) ($_POST['kasbon_sumber'] ?? 'investor');
-    $kasbon_keterangan = trim((string) ($_POST['kasbon_keterangan'] ?? ''));
-    $sewa_ruko_sumber  = (string) ($_POST['sewa_ruko_sumber'] ?? 'investor');
+    $kasbon_nominal       = (float) ($_POST['kasbon_nominal'] ?? 0);
+    $kasbon_sumber        = (string) ($_POST['kasbon_sumber'] ?? 'investor');
+    $kasbon_keterangan    = trim((string) ($_POST['kasbon_keterangan'] ?? ''));
+    $sewa_ruko_sumber     = (string) ($_POST['sewa_ruko_sumber'] ?? 'investor');
+    $sewa_ruko_potongan   = max(0.0, (float) ($_POST['sewa_ruko_potongan'] ?? 0));
 
     if ($urutan_pengelola < 1 || $urutan_pengelola > 9) {
         echo json_encode(['ok' => false, 'msg' => 'Segmen pengelola tidak valid']);
@@ -178,38 +179,41 @@ if ($aksi === 'simpan_kasbon') {
     $status_sekarang = $row_sebelum ? (string) $row_sebelum['status_pembayaran'] : 'pending';
 
     $uid = current_user_id();
-    $sql = "INSERT INTO revenue_sharing (id_cabang, tahun, bulan, urutan_pengelola, persen_service_fee, status_pembayaran, kasbon_nominal, kasbon_sumber, kasbon_keterangan, sewa_ruko_sumber, updated_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    $sql = "INSERT INTO revenue_sharing (id_cabang, tahun, bulan, urutan_pengelola, persen_service_fee, status_pembayaran, kasbon_nominal, kasbon_sumber, kasbon_keterangan, sewa_ruko_sumber, sewa_ruko_potongan, updated_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
               kasbon_nominal = VALUES(kasbon_nominal),
               kasbon_sumber = VALUES(kasbon_sumber),
               kasbon_keterangan = VALUES(kasbon_keterangan),
               sewa_ruko_sumber = VALUES(sewa_ruko_sumber),
+              sewa_ruko_potongan = VALUES(sewa_ruko_potongan),
               updated_by = VALUES(updated_by)";
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param('iiiidsdsssi', $id_cabang, $tahun, $bulan, $urutan_pengelola, $persen_sekarang, $status_sekarang, $kasbon_nominal, $kasbon_sumber, $kasbon_keterangan, $sewa_ruko_sumber, $uid);
+    $stmt->bind_param('iiiidsdsssdi', $id_cabang, $tahun, $bulan, $urutan_pengelola, $persen_sekarang, $status_sekarang, $kasbon_nominal, $kasbon_sumber, $kasbon_keterangan, $sewa_ruko_sumber, $sewa_ruko_potongan, $uid);
     $stmt->execute();
     $stmt->close();
 
     sinkronkan_kasbon_dana_pusat($conn, $id_cabang, $tahun, $bulan, $kasbon_sumber, $kasbon_nominal, $kasbon_keterangan, $uid);
 
     audit($conn, 'revenue_sharing_simpan_kasbon', 'revenue_sharing', $id_cabang, [
-        'id_cabang'         => $id_cabang,
-        'tahun'             => $tahun,
-        'bulan'             => $bulan,
-        'urutan_pengelola'  => $urutan_pengelola,
-        'kasbon_nominal'    => $kasbon_nominal,
-        'kasbon_sumber'     => $kasbon_sumber,
-        'kasbon_keterangan' => $kasbon_keterangan,
-        'sewa_ruko_sumber'  => $sewa_ruko_sumber,
+        'id_cabang'          => $id_cabang,
+        'tahun'              => $tahun,
+        'bulan'              => $bulan,
+        'urutan_pengelola'   => $urutan_pengelola,
+        'kasbon_nominal'     => $kasbon_nominal,
+        'kasbon_sumber'      => $kasbon_sumber,
+        'kasbon_keterangan'  => $kasbon_keterangan,
+        'sewa_ruko_sumber'   => $sewa_ruko_sumber,
+        'sewa_ruko_potongan' => $sewa_ruko_potongan,
     ]);
 
     echo json_encode([
-        'ok'                => true,
-        'kasbon_nominal'    => $kasbon_nominal,
-        'kasbon_sumber'     => $kasbon_sumber,
-        'kasbon_keterangan' => $kasbon_keterangan,
-        'sewa_ruko_sumber'  => $sewa_ruko_sumber,
+        'ok'                 => true,
+        'kasbon_nominal'     => $kasbon_nominal,
+        'kasbon_sumber'      => $kasbon_sumber,
+        'kasbon_keterangan'  => $kasbon_keterangan,
+        'sewa_ruko_sumber'   => $sewa_ruko_sumber,
+        'sewa_ruko_potongan' => $sewa_ruko_potongan,
     ]);
     exit;
 }
