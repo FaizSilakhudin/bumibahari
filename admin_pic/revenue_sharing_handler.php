@@ -148,6 +148,7 @@ if ($aksi === 'simpan_kasbon') {
     $kasbon_nominal    = (float) ($_POST['kasbon_nominal'] ?? 0);
     $kasbon_sumber     = (string) ($_POST['kasbon_sumber'] ?? 'investor');
     $kasbon_keterangan = trim((string) ($_POST['kasbon_keterangan'] ?? ''));
+    $sewa_ruko_sumber  = (string) ($_POST['sewa_ruko_sumber'] ?? 'investor');
 
     if ($urutan_pengelola < 1 || $urutan_pengelola > 9) {
         echo json_encode(['ok' => false, 'msg' => 'Segmen pengelola tidak valid']);
@@ -156,6 +157,9 @@ if ($aksi === 'simpan_kasbon') {
     if (!in_array($kasbon_sumber, ['investor', 'pusat', 'warung'], true)) {
         echo json_encode(['ok' => false, 'msg' => 'Sumber kasbon tidak valid']);
         exit;
+    }
+    if (!in_array($sewa_ruko_sumber, ['investor', 'pusat'], true)) {
+        $sewa_ruko_sumber = 'investor';
     }
     if ($kasbon_nominal < 0) {
         echo json_encode(['ok' => false, 'msg' => 'Nominal kasbon tidak boleh negatif']);
@@ -174,15 +178,16 @@ if ($aksi === 'simpan_kasbon') {
     $status_sekarang = $row_sebelum ? (string) $row_sebelum['status_pembayaran'] : 'pending';
 
     $uid = current_user_id();
-    $sql = "INSERT INTO revenue_sharing (id_cabang, tahun, bulan, urutan_pengelola, persen_service_fee, status_pembayaran, kasbon_nominal, kasbon_sumber, kasbon_keterangan, updated_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    $sql = "INSERT INTO revenue_sharing (id_cabang, tahun, bulan, urutan_pengelola, persen_service_fee, status_pembayaran, kasbon_nominal, kasbon_sumber, kasbon_keterangan, sewa_ruko_sumber, updated_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
               kasbon_nominal = VALUES(kasbon_nominal),
               kasbon_sumber = VALUES(kasbon_sumber),
               kasbon_keterangan = VALUES(kasbon_keterangan),
+              sewa_ruko_sumber = VALUES(sewa_ruko_sumber),
               updated_by = VALUES(updated_by)";
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param('iiiidsdssi', $id_cabang, $tahun, $bulan, $urutan_pengelola, $persen_sekarang, $status_sekarang, $kasbon_nominal, $kasbon_sumber, $kasbon_keterangan, $uid);
+    $stmt->bind_param('iiiidsdsssi', $id_cabang, $tahun, $bulan, $urutan_pengelola, $persen_sekarang, $status_sekarang, $kasbon_nominal, $kasbon_sumber, $kasbon_keterangan, $sewa_ruko_sumber, $uid);
     $stmt->execute();
     $stmt->close();
 
@@ -196,6 +201,7 @@ if ($aksi === 'simpan_kasbon') {
         'kasbon_nominal'    => $kasbon_nominal,
         'kasbon_sumber'     => $kasbon_sumber,
         'kasbon_keterangan' => $kasbon_keterangan,
+        'sewa_ruko_sumber'  => $sewa_ruko_sumber,
     ]);
 
     echo json_encode([
@@ -203,6 +209,7 @@ if ($aksi === 'simpan_kasbon') {
         'kasbon_nominal'    => $kasbon_nominal,
         'kasbon_sumber'     => $kasbon_sumber,
         'kasbon_keterangan' => $kasbon_keterangan,
+        'sewa_ruko_sumber'  => $sewa_ruko_sumber,
     ]);
     exit;
 }

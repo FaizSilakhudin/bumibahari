@@ -132,7 +132,6 @@ CREATE TABLE `cabang` (
   `no_rekening_cabang` varchar(50) DEFAULT NULL,
   `atas_nama_cabang` varchar(100) DEFAULT NULL,
   `tipe_outlet` enum('Small','Medium','Large','Extra Large') DEFAULT NULL,
-  `tanggal_aktif` date DEFAULT NULL,
   `nama_bank_cabang` varchar(50) DEFAULT NULL,
   `id_investor` int(11) DEFAULT NULL,
   PRIMARY KEY (`id_cabang`),
@@ -576,6 +575,7 @@ CREATE TABLE `revenue_sharing` (
   `kasbon_nominal` decimal(14,2) NOT NULL DEFAULT 0.00,
   `kasbon_sumber` enum('investor','pusat','warung') NOT NULL DEFAULT 'investor',
   `kasbon_keterangan` varchar(255) DEFAULT NULL,
+  `sewa_ruko_sumber` enum('investor','pusat') NOT NULL DEFAULT 'investor',
   `status_pembayaran` enum('pending','belum_lunas','lunas') NOT NULL DEFAULT 'pending',
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `updated_by` int(11) DEFAULT NULL,
@@ -677,4 +677,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-24 15:06:06
+-- Dump completed on 2026-11-27  2:00:06

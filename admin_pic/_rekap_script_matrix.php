@@ -143,6 +143,7 @@
             // Kasbon Pengelola kalau sumbernya "Dana Pusat" (bukan "Dana Investor")
             // — diisi ulang tiap hitungInvestor() dipanggil, dipakai updateFinalRekap().
             let RK_KASBON_DANA_PUSAT = 0;
+            let RK_SEWA_DANA_PUSAT  = 0;
 
             let RK_serviceFee       = 0;                    // service fee pengelola (dioper antar fungsi)
             let RK_adminFee         = 0;                    // admin fee 3% (dioper ke tombol "Simpan Revenue Sharing")
@@ -227,12 +228,20 @@
                 // inv_sewa sudah berisi Sewa Ruko (Total) -- RK_SEWA_RUKO_RAW dikurangi
                 // Klaim Bulanan "Dana Ruko" (lihat hitungCascade()) -- bukan angka BO mentah.
                 const sewa         = parseFloat(document.getElementById('inv_sewa')?.value) || 0;
+                const sewaSumber   = document.getElementById('inv_sewa_sumber')?.value || 'investor';
                 const kasbon       = angkaBersih('inv_kasbon');
                 const kasbonSumber = document.getElementById('inv_kasbon_sumber')?.value || 'investor';
                 const talangan     = parseFloat(document.getElementById('inv_modal')?.value) || 0;
 
                 let total = profit;
-                total += sewa;
+                // Sewa Ruko: Dana Investor → masuk ke total investor (perilaku lama)
+                //            Dana Pusat    → masuk ke Admin Management Pusat, tidak ke investor
+                if (sewaSumber === 'investor') {
+                    total += sewa;
+                    RK_SEWA_DANA_PUSAT = 0;
+                } else {
+                    RK_SEWA_DANA_PUSAT = sewa;
+                }
 
                 // Kasbon Pengelola TETAP dipotong dari sisi Pengelola apapun
                 // sumbernya (lihat hitungPengelola()) — tapi PENGGANTIANNYA beda-beda
@@ -294,7 +303,7 @@
                 // Bulanan "Dana Pusat") dan RK_KASBON_DANA_PUSAT (dari Kasbon
                 // Pengelola bersumber "Dana Pusat") keduanya masuk ke Admin
                 // Management Pusat juga.
-                const adminTot = RK_adminFee + RK_serviceFee + RK_TOTAL_KLAIM_DANA_PUSAT + RK_KASBON_DANA_PUSAT;
+                const adminTot = RK_adminFee + RK_serviceFee + RK_TOTAL_KLAIM_DANA_PUSAT + RK_KASBON_DANA_PUSAT + RK_SEWA_DANA_PUSAT;
 
                 setTxt('final_inv',   formatRupiah(finalInv));
                 setTxt('final_pgl',   formatRupiah(finalPgl));

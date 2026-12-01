@@ -337,8 +337,9 @@ if ($id_cabang !== '') {
 $kasbon_nominal_tersimpan    = 0.0;
 $kasbon_sumber_tersimpan     = 'investor';
 $kasbon_keterangan_tersimpan = '';
+$sewa_ruko_sumber_tersimpan  = 'investor';
 if ($id_cabang !== '') {
-    $stmt_kb = $conn->prepare("SELECT kasbon_nominal, kasbon_sumber, kasbon_keterangan FROM revenue_sharing WHERE id_cabang = ? AND tahun = ? AND bulan = ? AND urutan_pengelola = ?");
+    $stmt_kb = $conn->prepare("SELECT kasbon_nominal, kasbon_sumber, kasbon_keterangan, sewa_ruko_sumber FROM revenue_sharing WHERE id_cabang = ? AND tahun = ? AND bulan = ? AND urutan_pengelola = ?");
     $stmt_kb->bind_param('iiii', $id_cabang, $tahun, $bulan, $urutan_pengelola_aktif);
     $stmt_kb->execute();
     $row_kb = $stmt_kb->get_result()->fetch_assoc();
@@ -347,6 +348,7 @@ if ($id_cabang !== '') {
         $kasbon_nominal_tersimpan    = (float) $row_kb['kasbon_nominal'];
         $kasbon_sumber_tersimpan     = (string) $row_kb['kasbon_sumber'];
         $kasbon_keterangan_tersimpan = (string) ($row_kb['kasbon_keterangan'] ?? '');
+        $sewa_ruko_sumber_tersimpan  = (string) ($row_kb['sewa_ruko_sumber'] ?? 'investor');
     }
 }
 
@@ -1192,6 +1194,7 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
         fd.append('kasbon_nominal', angkaBersih('inv_kasbon'));
         fd.append('kasbon_sumber', document.getElementById('inv_kasbon_sumber')?.value || 'investor');
         fd.append('kasbon_keterangan', document.getElementById('inv_kasbon_keterangan')?.value || '');
+        fd.append('sewa_ruko_sumber', document.getElementById('inv_sewa_sumber')?.value || 'investor');
 
         btn.disabled = true;
         fetch('revenue_sharing_handler.php', { method: 'POST', body: fd, credentials: 'same-origin' })
@@ -1236,9 +1239,15 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
                     <div class="col-sm-6">
                         <label class="form-label text-muted small fw-semibold">
                             Sewa Ruko
-                            <i class="bi bi-info-circle text-muted" title="Sewa Ruko (Total) dari Kontrak Pembagian Hasil — sudah dikurangi Klaim Bulanan ber-sumber &quot;Dana Ruko&quot;, kalau ada."></i>
+                            <i class="bi bi-info-circle text-muted" title="Sewa Ruko (Total) — pilih ke mana dialokasikan: Dana Investor (default) atau Dana Pusat. Simpan lewat tombol Simpan Kasbon."></i>
                         </label>
-                        <input type="number" id="inv_sewa" class="form-control border-2 bg-light" style="border-radius: 8px;" value="<?= $sewa_ruko_total ?? 0 ?>" readonly>
+                        <div class="input-group">
+                            <input type="number" id="inv_sewa" class="form-control border-2 bg-light" style="border-radius: 8px 0 0 8px;" value="<?= $sewa_ruko_total ?? 0 ?>" readonly>
+                            <select id="inv_sewa_sumber" class="form-select border-2" style="max-width: 130px; border-radius: 0 8px 8px 0;" title="Ke mana sewa ruko ini dialokasikan" onchange="hitungCascade()">
+                                <option value="investor" <?= $sewa_ruko_sumber_tersimpan === 'investor' ? 'selected' : '' ?>>Dana Investor</option>
+                                <option value="pusat" <?= $sewa_ruko_sumber_tersimpan === 'pusat' ? 'selected' : '' ?>>Dana Pusat</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="col-sm-6">
