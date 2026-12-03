@@ -32,70 +32,72 @@ $nama_periode_en = date('F Y', strtotime("$sel_tahun-$sel_bulan-01"));
 $akhir_periode  = date('Y-m-t', strtotime("$sel_tahun-$sel_bulan-01"));
 $periode_anchor = anchor_periode($akhir_periode);
 
-// ----- Query: 1 baris per cabang, agregat net_profit + admin_fee/service fee TERSIMPAN -----
-// admin_fee/nominal_service_fee TIDAK dihitung live lagi — nilainya berasal dari
-// tombol "Simpan Revenue Sharing" di menu Rekapitulasi (bisa >1 baris per cabang+
-// periode kalau ada split pengelola, makanya di-SUM lewat subquery rs_sum).
+// ----- Query: 1 baris per cabang, agregat net_profit dari laporan_cabang + -----
+// klaim_bulanan (untuk potongan Net Profit). admin_fee & service_fee selalu
+// dihitung live (sama dengan formula di rekapitulasi.php) supaya nilainya
+// selalu sinkron walau laporan ditambah/diubah setelah Revenue Sharing disimpan.
 // persen_service_fee/status_pembayaran tetap diambil dari segmen 1 (urutan_pengelola=1)
-// sebagai representatif — status itu satu-satunya yang masih bisa diedit di halaman ini.
+// sebagai representatif — status itu satu-satunya yang masih bisa diedit di sini.
 $sql = "
     SELECT
         c.id_cabang,
         c.nama_cabang,
         COALESCE(SUM(l.net_profit), 0) AS net_profit,
-        rs_sum.admin_fee_sum,
-        rs_sum.nominal_service_fee_sum,
         COALESCE(rs_sum.jml_tersimpan, 0) AS jml_tersimpan,
         COALESCE(rs1.persen_service_fee, 5.00) AS persen_service_fee,
-        COALESCE(rs1.status_pembayaran, 'pending') AS status_pembayaran
+        COALESCE(rs1.status_pembayaran, 'pending') AS status_pembayaran,
+        COALESCE(kb_sum.total_klaim, 0) AS total_klaim
     FROM cabang c
     LEFT JOIN laporan_cabang l
         ON l.id_cabang = c.id_cabang
         AND YEAR(l.tanggal) = ? AND MONTH(l.tanggal) = ?
         AND l.status_laporan = 'lengkap'
     LEFT JOIN (
-        SELECT id_cabang,
-               SUM(admin_fee) AS admin_fee_sum,
-               SUM(nominal_service_fee) AS nominal_service_fee_sum,
-               COUNT(admin_fee) AS jml_tersimpan
+        SELECT id_cabang, COUNT(*) AS jml_tersimpan
         FROM revenue_sharing
         WHERE tahun = ? AND bulan = ?
         GROUP BY id_cabang
     ) rs_sum ON rs_sum.id_cabang = c.id_cabang
     LEFT JOIN revenue_sharing rs1
         ON rs1.id_cabang = c.id_cabang AND rs1.tahun = ? AND rs1.bulan = ? AND rs1.urutan_pengelola = 1
-    GROUP BY c.id_cabang, c.nama_cabang, rs_sum.admin_fee_sum, rs_sum.nominal_service_fee_sum, rs_sum.jml_tersimpan, rs1.persen_service_fee, rs1.status_pembayaran
+    LEFT JOIN (
+        SELECT id_cabang,
+               SUM(CASE WHEN sumber_dana != 'ruko' THEN nominal ELSE 0 END) AS total_klaim
+        FROM klaim_bulanan
+        WHERE tahun = ? AND bulan = ?
+        GROUP BY id_cabang
+    ) kb_sum ON kb_sum.id_cabang = c.id_cabang
+    GROUP BY c.id_cabang, c.nama_cabang, rs_sum.jml_tersimpan, rs1.persen_service_fee, rs1.status_pembayaran, kb_sum.total_klaim
     ORDER BY c.nama_cabang ASC
 ";
 $st = $conn->prepare($sql);
-$st->bind_param('iiiiii', $sel_tahun, $sel_bulan, $sel_tahun, $sel_bulan, $sel_tahun, $sel_bulan);
+$st->bind_param('iiiiiiii', $sel_tahun, $sel_bulan, $sel_tahun, $sel_bulan, $sel_tahun, $sel_bulan, $sel_tahun, $sel_bulan);
 $st->execute();
 $rs_rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
 $st->close();
 
-// ----- Kumpulkan baris — pakai nilai TERSIMPAN kalau sudah pernah di-Simpan
-// dari Rekapitulasi; kalau belum, fallback ke preview live (formula lama:
-// admin fee 3% + service fee dari 50% sisi pengelola) supaya halaman ini tetap
-// berguna utk periode yang belum disentuh dari Rekapitulasi (termasuk semua
-// histori sebelum fitur Simpan ini ada). -----
+// ----- Kumpulkan baris — selalu hitung live dari laporan_cabang + klaim_bulanan,
+// persis sama dengan formula di rekapitulasi.php:
+//   net_setelah_klaim = net_profit - total_klaim_bulanan
+//   admin_fee         = net_setelah_klaim × 3%
+//   share_pengelola   = (net_setelah_klaim − admin_fee) × 50%
+//   service_fee       = share_pengelola × persen_service_fee%
+// tersimpan hanya dipakai untuk badge "Belum disimpan" pada kolom Presentase. -----
 $total_admin_fee_all   = 0.0;
 $total_service_fee_all = 0.0;
 $baris = [];
 $jml_lunas = 0;
 foreach ($rs_rows as $r) {
-    $net_profit = (float) $r['net_profit'];
-    $persen     = (float) $r['persen_service_fee'];
-    $tersimpan  = ((int) $r['jml_tersimpan']) > 0;
+    $net_profit   = (float) $r['net_profit'];
+    $persen       = (float) $r['persen_service_fee'];
+    $tersimpan    = ((int) $r['jml_tersimpan']) > 0;
+    $total_klaim  = (float) ($r['total_klaim'] ?? 0);
 
-    if ($tersimpan) {
-        $admin_fee   = (float) $r['admin_fee_sum'];
-        $service_fee = (float) $r['nominal_service_fee_sum'];
-    } else {
-        $admin_fee    = $net_profit > 0 ? $net_profit * 3 / 100 : 0;
-        $laba_setelah = $net_profit - $admin_fee;
-        $share_pgl    = $laba_setelah * 50 / 100;
-        $service_fee  = $share_pgl * $persen / 100;
-    }
+    $net_setelah_klaim  = max(0.0, $net_profit - $total_klaim);
+    $admin_fee          = $net_setelah_klaim * 3 / 100;
+    $laba_setelah_admin = $net_setelah_klaim - $admin_fee;
+    $share_pgl          = $laba_setelah_admin * 50 / 100;
+    $service_fee        = $share_pgl * $persen / 100;
 
     $total_admin_fee_all   += $admin_fee;
     $total_service_fee_all += $service_fee;

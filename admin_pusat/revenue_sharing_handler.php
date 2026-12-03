@@ -57,11 +57,12 @@ if (!$cek->get_result()->fetch_assoc()) {
 }
 $cek->close();
 
-// Helper kecil — hitung ulang share_pengelola & service fee setelah update.
-// Rumus persis sama dengan admin_pusat/rekapitulasi.php:183-190:
-//   laba_setelah_admin = net_profit - (net_profit * 3 / 100)
-//   share_pengelola    = laba_setelah_admin * 50 / 100
-//   service_fee        = share_pengelola * persen_service_fee / 100
+// Helper kecil — hitung ulang admin_fee & service_fee.
+// Rumus persis sama dengan rekapitulasi.php:
+//   net_setelah_klaim  = net_profit - total_klaim_bulanan (kecuali sumber='ruko')
+//   admin_fee          = net_setelah_klaim * 3%
+//   share_pengelola    = (net_setelah_klaim - admin_fee) * 50%
+//   service_fee        = share_pengelola * persen_service_fee%
 function hitung_service_fee(mysqli $conn, int $id_cabang, int $tahun, int $bulan, float $persen_service_fee): array {
     $st = $conn->prepare("SELECT COALESCE(SUM(net_profit), 0) AS tot
         FROM laporan_cabang
@@ -72,10 +73,19 @@ function hitung_service_fee(mysqli $conn, int $id_cabang, int $tahun, int $bulan
     $net_profit = (float) $st->get_result()->fetch_assoc()['tot'];
     $st->close();
 
-    $laba_setelah_admin = $net_profit - ($net_profit * 3 / 100);
+    $st2 = $conn->prepare("SELECT COALESCE(SUM(CASE WHEN sumber_dana != 'ruko' THEN nominal ELSE 0 END), 0) AS tot
+        FROM klaim_bulanan WHERE id_cabang = ? AND tahun = ? AND bulan = ?");
+    $st2->bind_param('iii', $id_cabang, $tahun, $bulan);
+    $st2->execute();
+    $total_klaim = (float) $st2->get_result()->fetch_assoc()['tot'];
+    $st2->close();
+
+    $net_setelah_klaim  = max(0.0, $net_profit - $total_klaim);
+    $admin_fee          = $net_setelah_klaim * 3 / 100;
+    $laba_setelah_admin = $net_setelah_klaim - $admin_fee;
     $share_pengelola    = $laba_setelah_admin * 50 / 100;
     $service_fee        = $share_pengelola * $persen_service_fee / 100;
-    return ['net_profit' => $net_profit, 'service_fee' => $service_fee];
+    return ['net_profit' => $net_profit, 'admin_fee' => $admin_fee, 'service_fee' => $service_fee];
 }
 
 // Helper — ambil nilai saat ini sebelum diupdate, untuk audit log "sebelum".
