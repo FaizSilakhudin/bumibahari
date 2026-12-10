@@ -15,10 +15,14 @@ $prev_bulan = date('m', $prev_time); $prev_tahun = date('Y', $prev_time);
 $next_bulan = date('m', $next_time); $next_tahun = date('Y', $next_time);
 
 $stmt = $conn->prepare("
-    SELECT tanggal, status_laporan, keterangan_nota, foto_nota1, foto_nota2, foto_nota3, foto_nota4
+    SELECT tanggal, status_laporan, keterangan_nota,
+           foto_nota1, foto_nota2, foto_nota3, foto_nota4,
+           foto_nota_dihapus
     FROM laporan_cabang
     WHERE id_cabang = ? AND tanggal BETWEEN ? AND ?
-      AND (foto_nota1 IS NOT NULL OR foto_nota2 IS NOT NULL OR foto_nota3 IS NOT NULL OR foto_nota4 IS NOT NULL)
+      AND (foto_nota1 IS NOT NULL OR foto_nota2 IS NOT NULL
+           OR foto_nota3 IS NOT NULL OR foto_nota4 IS NOT NULL
+           OR foto_nota_dihapus = 1)
     ORDER BY tanggal DESC
 ");
 $stmt->bind_param('iss', $id_cabang, $tgl_awal, $tgl_akhir);
@@ -90,6 +94,12 @@ $cabang = $stmt2->get_result()->fetch_assoc()['nama_cabang'] ?? '-';
                     <span class="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill"><i class="bi bi-hourglass-split me-1"></i>Menunggu Diproses PIC</span>
                 <?php endif; ?>
             </div>
+            <?php if ($row['foto_nota_dihapus']): ?>
+                <div class="d-flex align-items-center gap-2 text-secondary" style="font-size:12.5px;">
+                    <i class="bi bi-image text-secondary opacity-50" style="font-size:1.1rem;"></i>
+                    <span>Foto sudah dihapus <span class="text-muted">(otomatis setelah &gt; 2 bulan)</span></span>
+                </div>
+            <?php else: ?>
             <div class="row g-3">
                 <?php for ($i = 1; $i <= 4; $i++): if (!empty($row["foto_nota$i"])): ?>
                     <div class="col-6 col-md-3">
@@ -103,6 +113,7 @@ $cabang = $stmt2->get_result()->fetch_assoc()['nama_cabang'] ?? '-';
                     </div>
                 <?php endif; endfor; ?>
             </div>
+            <?php endif; ?>
         </div>
     <?php endwhile; endif; ?>
 </div>

@@ -431,6 +431,7 @@ CREATE TABLE `laporan_cabang` (
   `foto_nota2` varchar(255) DEFAULT NULL,
   `foto_nota3` varchar(255) DEFAULT NULL,
   `foto_nota4` varchar(255) DEFAULT NULL,
+  `foto_nota_dihapus` tinyint(1) NOT NULL DEFAULT 0,
   `status_laporan` enum('menunggu','lengkap','libur') NOT NULL DEFAULT 'lengkap',
   `id_user_nota` int(11) DEFAULT NULL,
   `id_user_laporan` int(11) DEFAULT NULL,
