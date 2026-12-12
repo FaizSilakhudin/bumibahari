@@ -292,25 +292,34 @@ function lm_rp($n): string
         .lm-callout .val { font-size: 1.25rem; }
         .lm-table { font-size: .8rem; }
         .lm-table th, .lm-table td { padding: 8px 10px; }
-        .lm-btns { flex-direction: column; }
-        .lm-btns .btn { width: 100%; }
+        .lm-head-actions { flex-direction: column; align-items: stretch !important; }
+        .lm-head-actions .btn { width: 100%; }
     }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-4">
   <div class="lm-wrap">
 
-    <div class="lm-page-head d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <!-- Header Halaman -->
+    <div class="lm-page-head d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
             <h4 class="mb-1">Laporan Mingguan</h4>
-            <p class="mb-0">Rekapitulasi setor tunai &amp; sewa tempat per cabang</p>
+            <p class="text-muted mb-0 small">Rekapitulasi setor tunai &amp; sewa tempat per cabang</p>
+        </div>
+        <div class="d-flex gap-2 lm-head-actions">
+            <button type="button" onclick="cetakPDF(this)" class="btn btn-outline-secondary fw-semibold">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Cetak PDF
+            </button>
+            <button type="button" onclick="bagikanWA(this)" class="btn btn-success fw-semibold">
+                <i class="bi bi-whatsapp me-1"></i> Bagikan ke WA
+            </button>
         </div>
     </div>
 
     <!-- Filter -->
     <form method="GET" action="" class="lm-filter mb-4" id="filterFormLM">
         <div class="row g-3 align-items-end">
-            <div class="col-lg-3 col-sm-6">
+            <div class="col-md-5 col-sm-12">
                 <label class="form-label">Cabang</label>
                 <input list="listCabangLM" id="inputCabangLM" class="form-control" placeholder="Ketik nama cabang..." value="<?= h($nama_cabang_terpilih) ?>" autocomplete="off">
                 <input type="hidden" name="id_cabang" id="idCabangLM" value="<?= (int) $id_cabang ?>">
@@ -320,26 +329,18 @@ function lm_rp($n): string
                     <?php endforeach; ?>
                 </datalist>
             </div>
-            <div class="col-lg-3 col-sm-6">
+            <div class="col-md-3 col-sm-6">
                 <label class="form-label">Tanggal Mulai</label>
                 <input type="date" name="tgl_mulai" class="form-control" value="<?= h($tgl_mulai) ?>">
             </div>
-            <div class="col-lg-3 col-sm-6">
+            <div class="col-md-3 col-sm-6">
                 <label class="form-label">Tanggal Selesai</label>
                 <input type="date" name="tgl_selesai" class="form-control" value="<?= h($tgl_selesai) ?>">
             </div>
-            <div class="col-lg-3 col-sm-6">
-                <div class="d-flex gap-2 lm-btns">
-                    <button type="submit" class="btn btn-primary flex-fill fw-semibold">
-                        <i class="bi bi-funnel-fill me-1"></i> Tampilkan
-                    </button>
-                    <button type="button" onclick="cetakPDF(this)" class="btn btn-outline-secondary flex-fill fw-semibold text-nowrap">
-                        <i class="bi bi-file-earmark-pdf me-1"></i> Cetak PDF
-                    </button>
-                    <button type="button" onclick="bagikanWA(this)" class="btn btn-success flex-fill fw-semibold text-nowrap">
-                        <i class="bi bi-whatsapp me-1"></i> Bagikan ke WA
-                    </button>
-                </div>
+            <div class="col-md-1 col-sm-12">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-search"></i>
+                </button>
             </div>
         </div>
     </form>
