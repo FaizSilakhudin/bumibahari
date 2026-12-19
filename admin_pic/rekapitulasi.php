@@ -615,6 +615,15 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
                     <option value="0">Tidak Cetak Bulan Kemarin</option>
                 </select>
             </div>
+            <!-- Opsi PDF Harian: sertakan kolom QRIS lengkap (QRIS Asli / Pencairan QRIS / QRIS Sisa)
+                 seperti PDF Bulanan. Default tidak (QRIS diringkas jadi 1 kolom). -->
+            <div class="col-xl-2 col-md-6">
+                <select id="opsiCetakPencairanQris" class="form-select form-control-premium"
+                        title="Opsi untuk tombol Export PDF Harian di bawah">
+                    <option value="0" selected>Tidak Cetak Pencairan QRIS</option>
+                    <option value="1">Cetak Pencairan QRIS</option>
+                </select>
+            </div>
             <?php if ($override_tanggal): ?>
             <div class="col-xl-2 col-md-6 d-grid">
                 <a href="?id_cabang=<?= h($id_cabang) ?>&periode=bulanan&tahun=<?= h($tahun) ?>&bulan=<?= h($bulan) ?>" class="btn btn-outline-secondary btn-sm fw-semibold">
@@ -1484,6 +1493,11 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
         if (opsiBulanLalu === '0' || opsiBulanLalu === '1') {
             const sel = document.getElementById('opsiCetakBulanLalu');
             if (sel) sel.value = opsiBulanLalu;
+        }
+        const _opsiQr0 = p.get('opsi_pencairan_qris');
+        if (_opsiQr0 === '0' || _opsiQr0 === '1') {
+            const selQ = document.getElementById('opsiCetakPencairanQris');
+            if (selQ) selQ.value = _opsiQr0;
         }
         window.sharePdfToWA = async function(doc, filename) {
             try {

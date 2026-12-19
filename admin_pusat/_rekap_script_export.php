@@ -226,10 +226,19 @@
                 // Hal. 1 — Rekap harian bulan berjalan
                 // PDF Harian sengaja RINGKAS: 3 kolom QRIS (Asli/Pencairan/Sisa) di layar
                 // digabung balik jadi 1 kolom "QRIS (Sisa)" saja lewat klon tabel.
+                // Opsi "Cetak Pencairan QRIS": '1' = pakai tabel LENGKAP (3 kolom QRIS, sama
+                // seperti PDF Bulanan, colOffset 2); '0' = ringkas (colOffset 0).
+                const sertakanQris =
+                    (document.getElementById('opsiCetakPencairanQris')?.value ?? '0') === '1';
+                const qrisOffset = sertakanQris ? 2 : 0;
+                const qrisStyles = sertakanQris ? { styles: { fontSize: 5, cellPadding: 0.6 }, headStyles: { fillColor: [52, 58, 64], textColor: 255, halign: 'center', fontSize: 5 } } : {};
+                const buatTabelHarian = function (id) {
+                    return sertakanQris ? (document.getElementById(id)?.cloneNode(true) ?? null) : buatKloneTabelHarianRingkas(id);
+                };
                 let ty = kop('1. Rekapitulasi Pendapatan & Pengeluaran Harian - ' + blnIni, blnIni);
-                const klonHarianIni = buatKloneTabelHarianRingkas('tabelRekapHarian');
+                const klonHarianIni = buatTabelHarian('tabelRekapHarian');
                 if (klonHarianIni) {
-                    doc.autoTable({ html: klonHarianIni, startY: ty, ...baseStyles, didParseCell: function (d) { rekapHarianDidParseCell(d, 0); } });
+                    doc.autoTable({ html: klonHarianIni, startY: ty, ...baseStyles, ...qrisStyles, didParseCell: function (d) { rekapHarianDidParseCell(d, qrisOffset); } });
                 }
 
                 let nomorHalBO = 2;
@@ -237,9 +246,9 @@
                     // Hal. 2 — Rekap harian bulan sebelumnya
                     doc.addPage('a4', 'landscape');
                     ty = kop('2. Rekapitulasi Pendapatan & Pengeluaran Harian - ' + blnLalu, blnLalu);
-                    const klonHarianLalu = buatKloneTabelHarianRingkas('tabelRekapHarianPrev');
+                    const klonHarianLalu = buatTabelHarian('tabelRekapHarianPrev');
                     if (klonHarianLalu) {
-                        doc.autoTable({ html: klonHarianLalu, startY: ty, ...baseStyles, didParseCell: function (d) { rekapHarianDidParseCell(d, 0); } });
+                        doc.autoTable({ html: klonHarianLalu, startY: ty, ...baseStyles, ...qrisStyles, didParseCell: function (d) { rekapHarianDidParseCell(d, qrisOffset); } });
                     }
                     nomorHalBO = 3;
                 }
