@@ -81,7 +81,7 @@ $rk_no = 1;
             <th class="text-end">Beras</th>
             <th class="text-end">Sembako</th>
             <th class="text-end">Toko</th>
-            <th class="text-end">Sewa Ruko</th>
+            <th class="text-end"><?= h(brand_cabang($conn, (int) $id_cabang)['label_sewa']) ?></th>
             <th class="text-end">Gaji Karyawan</th>
             <th class="text-end">Lain-Lain</th>
             <th></th>

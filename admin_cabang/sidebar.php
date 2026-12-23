@@ -184,14 +184,15 @@ $current_page = basename($_SERVER['PHP_SELF'], ".php");
     </style>
 </head>
 <body>
+<?php $__brand = brand_cabang($conn, (int) ($_SESSION['id_cabang'] ?? 0)); ?>
 <div class="app-wrapper">
 
     <!-- Topbar Mobile -->
     <div class="topbar-mobile justify-content-between align-items-center d-flex d-lg-none">
         <div class="d-flex align-items-center gap-2">
-            <img src="../assets/img/wbb.png?v=2" alt="Logo" class="logo-wbb-img" style="height:36px;max-width:36px;"
+            <img src="../<?= h($__brand['logo']) ?>?v=2" alt="Logo" class="logo-wbb-img" style="height:36px;max-width:36px;"
                  onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('beforeend','<i class=\'bi bi-shop text-success fs-6\'></i>')">
-            <span class="text-white fw-bold" style="font-size:0.95rem;letter-spacing:0.5px;">Warteg Bumi Bahari</span>
+            <span class="text-white fw-bold" style="font-size:0.95rem;letter-spacing:0.5px;"><?= $__brand['custom'] ? h(ucwords(strtolower($__brand['nama']))) : 'Warteg Bumi Bahari' ?></span>
         </div>
         <button class="btn border-0 p-2" type="button" onclick="toggleSidebar()"
                 style="background:rgba(255,255,255,0.12);border-radius:10px;">
@@ -206,7 +207,7 @@ $current_page = basename($_SERVER['PHP_SELF'], ".php");
     <aside class="sidebar-container" id="sidebarContainer">
         <div class="sidebar-header d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-3">
-                <img id="logoWWB" src="../assets/img/wbb.png?v=2" alt="Logo WBB" class="logo-wbb-img"
+                <img id="logoWWB" src="../<?= h($__brand['logo']) ?>?v=2" alt="Logo WBB" class="logo-wbb-img"
                      onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('beforeend','<i class=\'bi bi-shop text-dark fs-5\'></i>')">
                 <h5 class="sidebar-brand">
                     Bumi Bahari

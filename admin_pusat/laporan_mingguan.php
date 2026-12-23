@@ -347,12 +347,12 @@ function lm_rp($n): string
 
     <!-- Kertas laporan -->
     <div class="lm-paper" id="area-laporan">
-        <img src="../assets/img/wbb.png?v=2" class="lm-watermark" alt="">
+        <img src="../<?= h(brand_cabang($conn, (int) $id_cabang)['logo']) ?>?v=2" class="lm-watermark" alt="">
 
         <div class="lm-kop">
-            <img src="../assets/img/wbb.png?v=2" alt="Logo Warteg Bumi Bahari">
+            <img src="../<?= h(brand_cabang($conn, (int) $id_cabang)['logo']) ?>?v=2" alt="Logo <?= h(brand_cabang($conn, (int) $id_cabang)['nama']) ?>">
             <div>
-                <p class="lm-kop-name">WARTEG BUMI BAHARI</p>
+                <p class="lm-kop-name"><?= h(brand_cabang($conn, (int) $id_cabang)['nama']) ?></p>
                 <p class="lm-kop-addr">
                     <?= h($alamat_cabang) ?><br>
                     Telp. <?= h($no_hp_cabang) ?>
@@ -375,7 +375,7 @@ function lm_rp($n): string
                 <tr>
                     <th style="width: 8%;">No</th>
                     <th style="width: 24%;">Tanggal</th>
-                    <th style="width: 34%;">Sewa Tempat (Rp)</th>
+                    <th style="width: 34%;"><?php $__ls = brand_cabang($conn, (int) $id_cabang)['label_sewa']; echo h($__ls === 'Sewa Ruko' ? 'Sewa Tempat' : $__ls); ?> (Rp)</th>
                     <th style="width: 34%;">Sisa Tunai (Rp)</th>
                 </tr>
             </thead>

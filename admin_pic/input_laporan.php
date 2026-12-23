@@ -332,7 +332,7 @@ input.form-control-custom { text-align: right; }
                 <div class="row g-2">
                     <?php
                     $operasional_items = [
-                        'sewa' => 'Sewa Ruko', 'gaji' => 'Gaji Karyawan', 'listrik' => 'Listrik', 'air' => 'Air PAM',
+                        'sewa' => brand_cabang($conn, $id_cabang)['label_sewa'], 'gaji' => 'Gaji Karyawan', 'listrik' => 'Listrik', 'air' => 'Air PAM',
                         'sampah' => 'Sampah', 'keamanan' => 'Keamanan', 'internet' => 'Internet', 'gas' => 'Gas',
                         'mingguan_karyawan' => 'Mingguan Karyawan', 'es_batu' => 'Es Batu - Air Galon', 'bensin' => 'Bensin', 'lain_lain' => 'Lain - Lain',
                     ];

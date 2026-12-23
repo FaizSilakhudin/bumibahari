@@ -447,6 +447,37 @@ if (!function_exists('investor_pada_tanggal')) {
 //        sekali di awal kalau cabang baru mulai pembukuan >= tanggal 20, dan
 //        pemecahan periode per pengelola kalau ada rotasi di tengah periode.
 // ---------------------------------------------------------------------------
+if (!function_exists('brand_cabang')) {
+    // Branding per cabang (nama brand, logo, label kolom "Sewa Ruko"). Cabang tanpa
+    // pengaturan (atau kolom belum dimigrasi) -> default WBB. Hasil di-cache per request.
+    function brand_cabang($conn, int $id_cabang = 0): array
+    {
+        static $cache = [];
+        $default = [
+            'nama' => 'WARTEG BUMI BAHARI', 'logo' => 'assets/img/wbb.png',
+            'label_sewa' => 'Sewa Ruko', 'custom' => false,
+        ];
+        if ($id_cabang <= 0) return $default;
+        if (isset($cache[$id_cabang])) return $cache[$id_cabang];
+        $hasil = $default;
+        try {
+            $st = $conn->prepare("SELECT nama_brand, logo_path, label_sewa FROM cabang WHERE id_cabang = ?");
+            $st->bind_param('i', $id_cabang);
+            $st->execute();
+            $r = $st->get_result()->fetch_assoc();
+            $st->close();
+            if ($r) {
+                if (!empty($r['nama_brand'])) { $hasil['nama'] = $r['nama_brand']; $hasil['custom'] = true; }
+                if (!empty($r['logo_path']) && is_file(__DIR__ . '/../' . $r['logo_path'])) { $hasil['logo'] = $r['logo_path']; $hasil['custom'] = true; }
+                if (!empty($r['label_sewa'])) { $hasil['label_sewa'] = $r['label_sewa']; }
+            }
+        } catch (Throwable $e) {
+            // kolom belum dimigrasi -> default
+        }
+        return $cache[$id_cabang] = $hasil;
+    }
+}
+
 if (!function_exists('cabang_mulai_pembukuan')) {
     // Tanggal laporan PERTAMA cabang ini (berapapun status_laporan-nya —
     // menunggu/lengkap/libur tetap dihitung "sudah mulai pembukuan"). Dipakai

@@ -834,7 +834,7 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
                     $stmt_ket->close();
 
                     $uraian_bo = [
-                        1 => ['nama' => 'Sewa Ruko', 'field' => 'sewa', 'harian' => true, 'tahunan' => true],
+                        1 => ['nama' => brand_cabang($conn, (int) $id_cabang)['label_sewa'], 'field' => 'sewa', 'harian' => true, 'tahunan' => true],
                         2 => ['nama' => 'Gaji Karyawan', 'field' => 'gaji', 'harian' => true, 'tahunan' => false],
                         3 => ['nama' => 'Listrik Prabayar', 'field' => 'listrik', 'harian' => false, 'tahunan' => false],
                         4 => ['nama' => 'Air PAM', 'field' => 'air', 'harian' => false, 'tahunan' => false],
@@ -1036,7 +1036,7 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
                         <!-- SEWA RUKO (TOTAL) — di luar Net Profit, dikurangi Klaim Bulanan "Dana Ruko" -->
                         <tr>
                             <td class="px-3 fw-medium text-dark">
-                                <i class="bi bi-building text-secondary me-2"></i>Sewa Ruko (Total)
+                                <i class="bi bi-building text-secondary me-2"></i><?= h(brand_cabang($conn, (int) $id_cabang)['label_sewa']) ?> (Total)
                                 <i class="bi bi-info-circle text-muted" title="Dari Beban Operasional, dikurangi Klaim Bulanan ber-sumber &quot;Dana Ruko&quot; — TIDAK memotong Net Profit."></i>
                             </td>
                             <td class="text-center">
@@ -1253,7 +1253,7 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
                     </div>
 
                     <div class="col-sm-6">
-                        <label class="form-label text-muted small fw-semibold">Sewa Ruko</label>
+                        <label class="form-label text-muted small fw-semibold"><?= h(brand_cabang($conn, (int) $id_cabang)['label_sewa']) ?></label>
                         <div class="form-control border-2 bg-light d-flex align-items-center" style="border-radius: 8px; height: 38px;">
                             <span id="inv_sewa_val" class="fw-bold text-primary">Rp <?= number_format($sewa_ruko_total ?? 0, 0, ',', '.') ?></span>
                             <input type="hidden" id="inv_sewa" value="<?= (float) ($sewa_ruko_total ?? 0) ?>">
@@ -1262,7 +1262,7 @@ $nama_file_export = "Rekapitulasi Bulanan " . $nama_cabang . " " . nama_bulan_id
 
                     <div class="col-sm-6">
                         <label class="form-label text-muted small fw-semibold">
-                            Potongan Sewa Ruko
+                            Potongan <?= h(brand_cabang($conn, (int) $id_cabang)['label_sewa']) ?>
                             <i class="bi bi-info-circle text-muted" title="Nominal sewa ruko yang dialihkan. Pilih Dana Pusat agar jumlah ini masuk ke Admin Management Pusat (tidak ke investor). Simpan lewat tombol Simpan Kasbon."></i>
                         </label>
                         <input type="hidden" id="inv_modal" value="<?= (float) ($total_klaim_dana_investor ?? 0) ?>">

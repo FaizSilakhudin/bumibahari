@@ -1,5 +1,12 @@
 <?php /** Partial: script export PDF (Harian & Bulanan) rekapitulasi.php — dipisah biar file utama tidak kegemukan. Butuh variabel PHP dari scope pemanggil (nama_cabang, pengelola, dst) via <?= ?> di dalamnya. */ ?>
         <script>
+            // Branding per cabang (lihat brand_cabang() di config/koneksi.php).
+            const BRAND_NAMA  = <?= json_encode(brand_cabang($conn, (int) $id_cabang)['nama']) ?>;
+            const LABEL_SEWA  = <?= json_encode(brand_cabang($conn, (int) $id_cabang)['label_sewa']) ?>;
+            <?php if (brand_cabang($conn, (int) $id_cabang)['custom']): ?>
+            // Logo PDF diambil dari <img id="logoWWB"> di sidebar -> ganti ke logo cabang.
+            (function () { const i = document.getElementById('logoWWB'); if (i) i.src = '../' + <?= json_encode(brand_cabang($conn, (int) $id_cabang)['logo']) ?>; })();
+            <?php endif; ?>
             // Pewarnaan kolom tabel "1. Rekapitulasi Pendapatan & Pengeluaran Harian" saat
             // di-export ke PDF — menyamai warna yang tampil di layar (lihat _rekap_tabel_harian.php).
             // Kolom di layar (index 0-based): 0 No, 1 Tanggal, 2 Tunai, 3 QRIS Asli,
@@ -187,7 +194,7 @@
                     }
                     const textYStart = imgLogo ? startYContent + 4.5 : startYContent;
                     doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(40, 40, 40);
-                    doc.text('WARTEG BUMI BAHARI', textXPosition, textYStart);
+                    doc.text(BRAND_NAMA, textXPosition, textYStart);
                     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(100, 100, 100);
                     // Alamat dibatasi lebar 140mm supaya panjang jadi maks. 2 baris & tidak
                     // menabrak blok keterangan Cabang/Pengelola/dst di sebelah kanan.
@@ -345,7 +352,7 @@
                 let imgLogo = document.getElementById('logoWWB'); let logoHeight = 16; let logoWidth = 16;
                 if (imgLogo) { try { let ratio = (imgLogo.naturalWidth||1)/(imgLogo.naturalHeight||1); logoWidth = logoHeight * ratio; doc.addImage(imgLogo, 'PNG', margin, startYContent, logoWidth, logoHeight); textXPosition = margin + logoWidth + 5; } catch (e) { textXPosition = margin; } }
                 let textYStart = imgLogo ? startYContent + 4.5 : startYContent;
-                doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(40, 40, 40); doc.text('WARTEG BUMI BAHARI', textXPosition, textYStart);
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(40, 40, 40); doc.text(BRAND_NAMA, textXPosition, textYStart);
                 doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(100, 100, 100);
                 // Alamat dibatasi lebar 140mm supaya panjang jadi maks. 2 baris & tidak
                 // menabrak blok keterangan Cabang/Pengelola/dst di sebelah kanan.
@@ -430,8 +437,8 @@
 
                 let dataInvestor = [
                     ['Profit Investor (50%)', formatRupiahPDF(inv_profit)],
-                    ['Sewa Ruko (Total)', formatRupiahPDF(inv_sewa)],
-                    ...(sewa_dana_pusat > 0 ? [['Potongan Sewa Ruko (ke Dana Pusat)', '- ' + formatRupiahPDF(sewa_dana_pusat)]] : []),
+                    [LABEL_SEWA + ' (Total)', formatRupiahPDF(inv_sewa)],
+                    ...(sewa_dana_pusat > 0 ? [['Potongan ' + LABEL_SEWA + ' (ke Dana Pusat)', '- ' + formatRupiahPDF(sewa_dana_pusat)]] : []),
                     ...(inv_modal > 0 ? [['Pengembalian Dana Talangan (Klaim Bulanan "Dana Investor")', formatRupiahPDF(inv_modal)]] : []),
                     ['Kasbon Pengelola (sumber: ' + ({ investor: 'Dana Investor', pusat: 'Dana Pusat', warung: 'Dana Warung' }[inv_kasbon_sumber] || 'Dana Investor') + ')' + (inv_kasbon_ket ? ' — ' + inv_kasbon_ket : ''), formatRupiahPDF(kasbon_ke_investor)],
                     ['TOTAL BERSIH INVESTOR', formatRupiahPDF(inv_total_val)],
@@ -517,7 +524,7 @@
 
                 function sheetInfoTabel(judul, periodeLabel, tableEl) {
                     const ws = XLSX.utils.aoa_to_sheet([
-                        ['WARTEG BUMI BAHARI'],
+                        [BRAND_NAMA],
                         [judul],
                         [],
                         ['Cabang', namaCabang],
@@ -597,7 +604,7 @@
 
                 // Sheet 1: Rekap Harian
                 const ws1 = XLSX.utils.aoa_to_sheet([
-                    ['WARTEG BUMI BAHARI'],
+                    [BRAND_NAMA],
                     ['1. Rekapitulasi Pendapatan & Pengeluaran Harian - ' + periodeX],
                     [],
                     ['Cabang', namaCabangX],
@@ -659,8 +666,8 @@
                 const dataInvestorX = [
                     ['Keterangan Komponen', 'Nilai'],
                     ['Profit Investor (50%)', formatRupiahXLS(inv_profit)],
-                    ['Sewa Ruko (Total)', formatRupiahXLS(inv_sewa)],
-                    ...(sewa_dana_pusat > 0 ? [['Potongan Sewa Ruko (ke Dana Pusat)', '- ' + formatRupiahXLS(sewa_dana_pusat)]] : []),
+                    [LABEL_SEWA + ' (Total)', formatRupiahXLS(inv_sewa)],
+                    ...(sewa_dana_pusat > 0 ? [['Potongan ' + LABEL_SEWA + ' (ke Dana Pusat)', '- ' + formatRupiahXLS(sewa_dana_pusat)]] : []),
                     ...(inv_modal > 0 ? [['Pengembalian Dana Talangan (Klaim Bulanan "Dana Investor")', formatRupiahXLS(inv_modal)]] : []),
                     ['Kasbon Pengelola (sumber: ' + ({ investor: 'Dana Investor', pusat: 'Dana Pusat', warung: 'Dana Warung' }[inv_kasbon_sumber] || 'Dana Investor') + ')' + (inv_kasbon_ket ? ' — ' + inv_kasbon_ket : ''), formatRupiahXLS(kasbon_ke_investor)],
                     ['TOTAL BERSIH INVESTOR', formatRupiahXLS(inv_total_val)],
