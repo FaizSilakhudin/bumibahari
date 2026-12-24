@@ -210,16 +210,16 @@ $st->execute();
 $peringatan = $st->get_result();
 
 // =====================================================================
-// 7. Admin Fee Pusat = 3% dari total net profit (periode terpilih, ikut cabang+investor)
+// 7. Admin Fee Pusat = persen per cabang (default 3%) dari net profit net profit (periode terpilih, ikut cabang+investor)
 // =====================================================================
 $filter_cabang_admin = $sel_cabang ? "AND c.id_cabang = ?" : "";
 $filter_cabang_admin .= $filter_investor ? " AND c.id_cabang IN ($cabang_of_investor)" : "";
 
-$st = $conn->prepare("SELECT COALESCE(SUM(l.net_profit),0) tot
+$st = $conn->prepare("SELECT c.id_cabang, COALESCE(SUM(l.net_profit),0) tot
     FROM cabang c
     LEFT JOIN laporan_cabang l ON l.id_cabang = c.id_cabang
         AND YEAR(l.tanggal) = $sel_tahun AND MONTH(l.tanggal) = $sel_bulan AND l.status_laporan = 'lengkap'
-    WHERE 1=1 $filter_cabang_admin");
+    WHERE 1=1 $filter_cabang_admin GROUP BY c.id_cabang");
 $admin_bind_types = ($sel_cabang ? 'i' : '') . ($filter_investor ? 'i' : '');
 if ($admin_bind_types !== '') {
     $admin_params = [];
@@ -228,8 +228,13 @@ if ($admin_bind_types !== '') {
     $st->bind_param($admin_bind_types, ...$admin_params);
 }
 $st->execute();
-$total_net_profit = (float) $st->get_result()->fetch_assoc()['tot'];
-$admin_fee = $total_net_profit > 0 ? $total_net_profit * 3 / 100 : 0;
+// Admin Fee dihitung per cabang (persen default 3%, Ancol 5% — cabang.persen_admin).
+$total_net_profit = 0.0; $admin_fee_raw = 0.0;
+foreach ($st->get_result() as $row_af) {
+    $total_net_profit += (float) $row_af['tot'];
+    $admin_fee_raw    += (float) $row_af['tot'] * persen_admin_cabang($conn, (int) $row_af['id_cabang']) / 100;
+}
+$admin_fee = $total_net_profit > 0 ? $admin_fee_raw : 0;
 
 // =====================================================================
 // 8. Ranking cabang (periode terpilih, ikut cabang+investor)
@@ -607,7 +612,7 @@ document.addEventListener('click', () => notifSound.play().then(()=>notifSound.p
             <div class="kpi-premium-card" style="--kpi-glow: #f59e0b; border-top: 3px solid #f59e0b;">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="d-flex flex-column">
-                        <span class="kpi-meta">Admin Fee (3%)</span>
+                        <span class="kpi-meta">Admin Fee</span>
                         <h4 class="kpi-value" style="color: #0f172a;">Rp <?= number_format($admin_fee,0,',','.')?></h4>
                     </div>
                     <div class="kpi-badge-icon" style="--badge-bg: rgba(245, 158, 11, 0.08); --badge-color: #f59e0b;">

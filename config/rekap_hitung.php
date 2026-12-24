@@ -99,8 +99,8 @@ if (!function_exists('hitung_rekap_segmen')) {
         }
         $stmt_ket->close();
 
-        // ----- Revenue sharing: Klaim Bulanan dipotong SEBELUM admin fee 3%, baru split 50/50 -----
-        $persen_admin = 3;
+        // ----- Revenue sharing: Klaim Bulanan dipotong SEBELUM admin fee (default 3%, per cabang), baru split 50/50 -----
+        $persen_admin = persen_admin_cabang($conn, $id_cabang);
         $persen_investor = 50;
         $persen_pengelola = 50;
         $laba_bersih_setelah_klaim = $laba_bersih_dasar - $total_klaim_bulanan;

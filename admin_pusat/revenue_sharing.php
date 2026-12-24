@@ -94,7 +94,7 @@ foreach ($rs_rows as $r) {
     $total_klaim  = (float) ($r['total_klaim'] ?? 0);
 
     $net_setelah_klaim  = max(0.0, $net_profit - $total_klaim);
-    $admin_fee          = $net_setelah_klaim * 3 / 100;
+    $admin_fee          = $net_setelah_klaim * persen_admin_cabang($conn, (int) $r['id_cabang']) / 100;
     $laba_setelah_admin = $net_setelah_klaim - $admin_fee;
     $share_pgl          = $laba_setelah_admin * 50 / 100;
     $service_fee        = $share_pgl * $persen / 100;
@@ -675,7 +675,7 @@ window.shareToWA = async function () {
 
 window.exportExcel = function () {
     try {
-        const rows = [['No', 'Nama Pengelola', 'Cabang', 'Net Profit', 'Admin Fee (3%)', 'Presentase Service Fee', 'Nominal Service Fee', 'Status Pembayaran']];
+        const rows = [['No', 'Nama Pengelola', 'Cabang', 'Net Profit', 'Admin Fee', 'Presentase Service Fee', 'Nominal Service Fee', 'Status Pembayaran']];
         const trs = document.querySelectorAll('#tabelRevenueSharing tbody tr');
         trs.forEach((tr) => {
             const cells = tr.querySelectorAll('td');

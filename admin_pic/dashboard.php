@@ -81,8 +81,22 @@ if (!empty($cabang_ids)) {
     $naik_turun = $kpi_lalu['omzet'] > 0 ? (($kpi['omzet'] - $kpi_lalu['omzet']) / $kpi_lalu['omzet']) * 100 : 0;
 
     // 1.2 Admin Fee — rumus sama persis dengan admin_pusat/index.php: 3% dari net profit.
-    $admin_fee_bulan   = $kpi['laba'] > 0 ? $kpi['laba'] * 3 / 100 : 0;
-    $admin_fee_kemarin = $kpi_hari_ini['laba'] > 0 ? $kpi_hari_ini['laba'] * 3 / 100 : 0;
+    // Persen per cabang (default 3%, Ancol 5% — cabang.persen_admin), dihitung per cabang.
+    $hitung_af = function (string $where, string $tipe, array $nilai) use ($conn, $ph, $types_ids, $cabang_ids): float {
+        $st_af = $conn->prepare("SELECT l.id_cabang, COALESCE(SUM(l.net_profit),0) laba FROM laporan_cabang l
+                                 WHERE l.status_laporan='lengkap' AND $where AND l.id_cabang IN ($ph) GROUP BY l.id_cabang");
+        $st_af->bind_param($tipe . $types_ids, ...array_merge($nilai, $cabang_ids));
+        $st_af->execute();
+        $tot = 0.0; $af = 0.0;
+        foreach ($st_af->get_result() as $r_af) {
+            $tot += (float) $r_af['laba'];
+            $af  += (float) $r_af['laba'] * persen_admin_cabang($conn, (int) $r_af['id_cabang']) / 100;
+        }
+        $st_af->close();
+        return $tot > 0 ? $af : 0.0;
+    };
+    $admin_fee_bulan   = $hitung_af("DATE_FORMAT(l.tanggal,'%Y-%m') = ?", 's', [$periode_ini]);
+    $admin_fee_kemarin = $hitung_af("l.tanggal = ?", 's', [$kemarin]);
 
     // 3. Cabang yang sudah lapor lengkap periode ini
     $st = $conn->prepare("SELECT COUNT(DISTINCT l.id_cabang) total, COUNT(*) jml_laporan
@@ -285,14 +299,14 @@ if (!empty($cabang_ids)) {
             <div class="kpi-premium-card" style="border-top: 3px solid #0f172a;">
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="d-flex flex-column">
-                        <span class="kpi-meta">Admin Fee (3%)</span>
+                        <span class="kpi-meta">Admin Fee</span>
                         <h4 class="kpi-value">Rp <?= number_format($admin_fee_bulan, 0, ',', '.') ?></h4>
                         <span class="kpi-subvalue">Kemarin: <span class="fw-semibold text-dark">Rp <?= number_format($admin_fee_kemarin, 0, ',', '.') ?></span></span>
                     </div>
                     <div class="kpi-badge-icon" style="--badge-bg: rgba(15,23,42,.06); --badge-color: #0f172a;"><i class="bi bi-cash-coin"></i></div>
                 </div>
                 <div class="pt-3 mt-2 border-top" style="border-color: #f6f8ff !important; font-size: 12px; color: #64748b; font-weight: 500;">
-                    <i class="bi bi-calculator me-1 text-primary"></i> 3% dari total net profit bulan ini
+                    <i class="bi bi-calculator me-1 text-primary"></i> dari total net profit bulan ini (default 3%, sesuai cabang)
                 </div>
             </div>
         </div>

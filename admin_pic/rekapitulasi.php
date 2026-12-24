@@ -255,7 +255,7 @@ $bo_db = [
 // Revenue sharing
 $persen_investor = 50;
 $persen_pengelola = 50;
-$persen_admin = 3; // Admin Fee Pusat: 3%
+$persen_admin = persen_admin_cabang($conn, (int) $id_cabang); // Admin Fee Pusat: default 3%, per cabang (cabang.persen_admin)
 
 // Klaim Bulanan (baris manual, lihat "5. Klaim Bulanan" & _rekap_klaim_bulanan.php)
 // — nominalnya mengurangi Net Profit SEBELUM admin fee 3% dipotong, KECUALI

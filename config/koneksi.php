@@ -447,6 +447,25 @@ if (!function_exists('investor_pada_tanggal')) {
 //        sekali di awal kalau cabang baru mulai pembukuan >= tanggal 20, dan
 //        pemecahan periode per pengelola kalau ada rotasi di tengah periode.
 // ---------------------------------------------------------------------------
+if (!function_exists('persen_admin_cabang')) {
+    // Persentase Admin Fee Management per cabang (kolom cabang.persen_admin).
+    // NULL / kolom belum dimigrasi -> default 3%.
+    function persen_admin_cabang($conn, int $id_cabang = 0): float
+    {
+        static $peta = null;
+        if ($peta === null) {
+            $peta = [];
+            try {
+                $r = $conn->query("SELECT id_cabang, persen_admin FROM cabang WHERE persen_admin IS NOT NULL");
+                while ($r && ($x = $r->fetch_assoc())) { $peta[(int) $x['id_cabang']] = (float) $x['persen_admin']; }
+            } catch (Throwable $e) {
+                // kolom belum dimigrasi -> semua default
+            }
+        }
+        return $peta[$id_cabang] ?? 3.0;
+    }
+}
+
 if (!function_exists('brand_cabang')) {
     // Branding per cabang (nama brand, logo, label kolom "Sewa Ruko"). Cabang tanpa
     // pengaturan (atau kolom belum dimigrasi) -> default WBB. Hasil di-cache per request.

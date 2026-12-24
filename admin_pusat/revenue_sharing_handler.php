@@ -60,7 +60,7 @@ $cek->close();
 // Helper kecil — hitung ulang admin_fee & service_fee.
 // Rumus persis sama dengan rekapitulasi.php:
 //   net_setelah_klaim  = net_profit - total_klaim_bulanan (kecuali sumber='ruko')
-//   admin_fee          = net_setelah_klaim * 3%
+//   admin_fee          = net_setelah_klaim * persen admin cabang (default 3%)
 //   share_pengelola    = (net_setelah_klaim - admin_fee) * 50%
 //   service_fee        = share_pengelola * persen_service_fee%
 function hitung_service_fee(mysqli $conn, int $id_cabang, int $tahun, int $bulan, float $persen_service_fee): array {
@@ -81,7 +81,7 @@ function hitung_service_fee(mysqli $conn, int $id_cabang, int $tahun, int $bulan
     $st2->close();
 
     $net_setelah_klaim  = max(0.0, $net_profit - $total_klaim);
-    $admin_fee          = $net_setelah_klaim * 3 / 100;
+    $admin_fee          = $net_setelah_klaim * persen_admin_cabang($conn, $id_cabang) / 100;
     $laba_setelah_admin = $net_setelah_klaim - $admin_fee;
     $share_pengelola    = $laba_setelah_admin * 50 / 100;
     $service_fee        = $share_pengelola * $persen_service_fee / 100;
